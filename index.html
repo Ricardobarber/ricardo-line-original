@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ricardo Tattoo - Line Original</title>
+<script async src="https://docs.opencv.org/4.x/opencv.js"></script>
+
+<style>
+body{
+background:#000;
+color:#fff;
+font-family:-apple-system,Segoe UI;
+text-align:center;
+padding:20px;
+}
+h1{letter-spacing:2px;}
+input,button{
+margin:10px;
+padding:12px;
+border-radius:8px;
+border:none;
+width:100%;
+max-width:400px;
+}
+button{
+background:#111;
+color:#fff;
+border:1px solid #444;
+cursor:pointer;
+}
+canvas{
+margin-top:20px;
+max-width:100%;
+background:#fff;
+border-radius:8px;
+}
+.slider{width:100%;max-width:400px;}
+</style>
+</head>
+
+<body>
+
+<h1>RICARDO TATTOO</h1>
+<p>Line Pro — Original Size Export</p>
+
+<input type="file" id="upload" accept="image/*">
+
+<p>Sensibilidade da Linha</p>
+<input type="range" id="sensitivity" min="20" max="150" value="60" class="slider">
+
+<button onclick="generateLines()">Gerar Traços Finos</button>
+<button onclick="downloadImage()">Exportar PNG Original</button>
+
+<canvas id="canvasOutput"></canvas>
+
+<script>
+let canvas=document.getElementById('canvasOutput');
+let originalWidth=0;
+let originalHeight=0;
+
+document.getElementById('upload').addEventListener('change',function(e){
+let reader=new FileReader();
+reader.onload=function(event){
+let img=new Image();
+img.onload=function(){
+originalWidth=img.width;
+originalHeight=img.height;
+
+canvas.width=originalWidth;
+canvas.height=originalHeight;
+
+let ctx=canvas.getContext('2d');
+ctx.drawImage(img,0,0,originalWidth,originalHeight);
+};
+img.src=event.target.result;
+};
+reader.readAsDataURL(e.target.files[0]);
+});
+
+function generateLines(){
+let src=cv.imread(canvas);
+let gray=new cv.Mat();
+cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY);
+
+// leve redução de ruído
+let blur=new cv.Mat();
+cv.GaussianBlur(gray,blur,new cv.Size(3,3),0);
+
+let edges=new cv.Mat();
+let sens=document.getElementById("sensitivity").value;
+cv.Canny(blur,edges,sens,sens*2);
+
+// preto e branco puro
+let thresh=new cv.Mat();
+cv.threshold(edges,thresh,50,255,cv.THRESH_BINARY);
+
+// inverter para linha preta fundo branco
+cv.bitwise_not(thresh,thresh);
+
+cv.imshow('canvasOutput',thresh);
+
+src.delete();
+gray.delete();
+blur.delete();
+edges.delete();
+thresh.delete();
+}
+
+function downloadImage(){
+let link=document.createElement("a");
+link.download="ricardo-line-original.png";
+link.href=canvas.toDataURL("image/png",1.0);
+link.click();
+}
+</script>
+
+</body>
+</html>
